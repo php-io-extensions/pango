@@ -1,0 +1,29 @@
+{
+    "symbols": {},
+    "glue": {
+      "PangoFontMap": {"methods": ["pointer", "fromPointer"]},
+      "PangoContext": {"methods": ["pointer", "fromPointer"]},
+      "PangoFontDescription": {"methods": ["pointer", "fromPointer"]},
+      "PangoFont": {"methods": ["pointer", "fromPointer"]},
+      "PangoFontFamily": {"methods": ["pointer", "fromPointer"]},
+      "PangoFontFace": {"methods": ["pointer", "fromPointer"]},
+      "PangoFontMetrics": {"methods": ["pointer", "fromPointer"]},
+      "PangoFontset": {"methods": ["pointer", "fromPointer"]},
+      "PangoLayout": {"methods": ["pointer", "fromPointer"]},
+      "PangoLayoutLine": {"methods": ["pointer", "fromPointer"]},
+      "PangoLayoutIter": {"methods": ["pointer", "fromPointer"]},
+      "PangoGlyphString": {"methods": ["pointer", "fromPointer"]},
+      "PangoGlyphItem": {"methods": ["pointer", "fromPointer"]},
+      "PangoItem": {"methods": ["pointer", "fromPointer"]},
+      "PangoAttrList": {"methods": ["pointer", "fromPointer"]},
+      "PangoAttribute": {"methods": ["pointer", "fromPointer"]},
+      "PangoLanguage": {"methods": ["pointer", "fromPointer"]},
+      "PangoTabArray": {"methods": ["pointer", "fromPointer"]}
+    },
+    "helpers": {
+      "marshal": [],
+      "translate": []
+    },
+    "sites": {},
+    "typemap": {}
+  }

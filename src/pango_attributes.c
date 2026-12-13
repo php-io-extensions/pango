@@ -9,7 +9,7 @@ static zend_object_handlers phpp_attribute_handlers;
 PHPP_HANDLE_METHODS(PangoAttrList)
 PHPP_HANDLE_METHODS(PangoAttribute)
 
-/* The byte range of a PangoAttribute; a NULL attribute answers null for each. */
+/* The byte range of a PangoAttribute; a NULL attribute answers 0 for each. */
 static bool phpp_attribute_read(void *ptr, zend_string *name, zval *rv)
 {
 	PangoAttribute *a = ptr;
@@ -29,6 +29,11 @@ static bool phpp_attribute_write(void *ptr, zend_string *name, zval *value)
 {
 	PangoAttribute *a = ptr;
 
+	if ((zend_string_equals_literal(name, "start_index") || zend_string_equals_literal(name, "end_index"))
+		&& !PHPP_PROBE_OFF("pango-null-handle") && a == NULL) {
+		zend_value_error("PangoAttribute holds NULL: it was given to a list, freed, or made from address 0"); /* binding:pango-null-handle */
+		return true;
+	}
 	if (zend_string_equals_literal(name, "start_index")) {
 		a->start_index = (guint) zval_get_long(value);
 	} else if (zend_string_equals_literal(name, "end_index")) {

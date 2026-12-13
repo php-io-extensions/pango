@@ -21,7 +21,7 @@ static bool phpp_is(zend_string *name, const char *field)
 	return zend_string_equals_cstr(name, field, strlen(field));
 }
 
-/* The fields of a PangoGlyphString; a NULL string answers null for each. */
+/* The fields of a PangoGlyphString; a NULL string answers 0 for each. */
 static bool phpp_glyph_string_read(void *ptr, zend_string *name, zval *rv)
 {
 	PangoGlyphString *s = ptr;
@@ -38,7 +38,7 @@ static bool phpp_glyph_string_read(void *ptr, zend_string *name, zval *rv)
 	return true;
 }
 
-/* The fields of a PangoGlyphItem; a NULL item answers null for each. */
+/* The fields of a PangoGlyphItem; a NULL item answers null for the handles and 0 for the offsets. */
 static bool phpp_glyph_item_read(void *ptr, zend_string *name, zval *rv)
 {
 	PangoGlyphItem *g = ptr;
@@ -97,7 +97,7 @@ static void phpp_analysis_in(zval *zv, PangoAnalysis *analysis)
 	analysis->language = phpp_handle_ptr(field);
 }
 
-/* The fields of a PangoItem; a NULL item answers null for each. */
+/* The fields of a PangoItem; a NULL item answers 0 for the counts and null for the analysis. */
 static bool phpp_item_read(void *ptr, zend_string *name, zval *rv)
 {
 	PangoItem *i = ptr;
@@ -346,7 +346,9 @@ ZEND_FUNCTION(pango_glyph_item_split)
 
 	g = phpp_handle_ptr(orig);
 	/* Pango reads the item's bytes at its offset in the text: the text must hold them. */
-	if (g != NULL && g->item != NULL && !phpp_text_length(text, (zend_long) g->item->offset + g->item->length, 2)) {
+	if (!PHPP_PROBE_OFF("pango-text-length") && g != NULL && g->item != NULL
+		&& (zend_long) g->item->offset + g->item->length > (zend_long) ZSTR_LEN(text)) {
+		zend_argument_value_error(2, "must hold the glyph item's bytes at its offset"); /* binding:pango-text-length */
 		RETURN_THROWS();
 	}
 	phpp_box(return_value, pango_glyph_item_split(g, ZSTR_VAL(text), (int) split_index), phpp_ce_PangoGlyphItem);

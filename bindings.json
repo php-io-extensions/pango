@@ -1,29 +1,39 @@
 {
-    "symbols": {},
-    "glue": {
-      "PangoFontMap": {"methods": ["pointer", "fromPointer"]},
-      "PangoContext": {"methods": ["pointer", "fromPointer"]},
-      "PangoFontDescription": {"methods": ["pointer", "fromPointer"]},
-      "PangoFont": {"methods": ["pointer", "fromPointer"]},
-      "PangoFontFamily": {"methods": ["pointer", "fromPointer"]},
-      "PangoFontFace": {"methods": ["pointer", "fromPointer"]},
-      "PangoFontMetrics": {"methods": ["pointer", "fromPointer"]},
-      "PangoFontset": {"methods": ["pointer", "fromPointer"]},
-      "PangoLayout": {"methods": ["pointer", "fromPointer"]},
-      "PangoLayoutLine": {"methods": ["pointer", "fromPointer"]},
-      "PangoLayoutIter": {"methods": ["pointer", "fromPointer"]},
-      "PangoGlyphString": {"methods": ["pointer", "fromPointer"]},
-      "PangoGlyphItem": {"methods": ["pointer", "fromPointer"]},
-      "PangoItem": {"methods": ["pointer", "fromPointer"]},
-      "PangoAttrList": {"methods": ["pointer", "fromPointer"]},
-      "PangoAttribute": {"methods": ["pointer", "fromPointer"]},
-      "PangoLanguage": {"methods": ["pointer", "fromPointer"]},
-      "PangoTabArray": {"methods": ["pointer", "fromPointer"]}
-    },
-    "helpers": {
-      "marshal": [],
-      "translate": []
-    },
-    "sites": {},
-    "typemap": {}
+  "symbols": {},
+  "glue": {
+    "PangoFontMap": {"methods": ["pointer", "fromPointer"]},
+    "PangoContext": {"methods": ["pointer", "fromPointer"]},
+    "PangoFontDescription": {"methods": ["pointer", "fromPointer"]},
+    "PangoFont": {"methods": ["pointer", "fromPointer"]},
+    "PangoFontFamily": {"methods": ["pointer", "fromPointer"]},
+    "PangoFontFace": {"methods": ["pointer", "fromPointer"]},
+    "PangoFontMetrics": {"methods": ["pointer", "fromPointer"]},
+    "PangoFontset": {"methods": ["pointer", "fromPointer"]},
+    "PangoLayout": {"methods": ["pointer", "fromPointer"]},
+    "PangoLayoutLine": {"methods": ["pointer", "fromPointer"]},
+    "PangoLayoutIter": {"methods": ["pointer", "fromPointer"]},
+    "PangoGlyphString": {"methods": ["pointer", "fromPointer"]},
+    "PangoGlyphItem": {"methods": ["pointer", "fromPointer"]},
+    "PangoItem": {"methods": ["pointer", "fromPointer"]},
+    "PangoAttrList": {"methods": ["pointer", "fromPointer"]},
+    "PangoAttribute": {"methods": ["pointer", "fromPointer"]},
+    "PangoLanguage": {"methods": ["pointer", "fromPointer"]},
+    "PangoTabArray": {"methods": ["pointer", "fromPointer"]},
+    "PangoAttrIterator": {"methods": ["pointer", "fromPointer"]}
+  },
+  "helpers": {
+    "marshal": ["phpp_live_ptr", "phpp_text_length"],
+    "translate": []
+  },
+  "sites": {
+    "pango-null-handle": {"kind": "refusal", "outcome": 1, "probe": "tests/Probes/NullHandleTest.php"},
+    "pango-text-length": {"kind": "refusal", "outcome": 1, "probe": "tests/Probes/LengthTest.php"}
+  },
+  "typemap": {
+    "cairo_t*": ["int"],
+    "FcPattern*": ["int"],
+    "FcConfig*": ["int"],
+    "hb_font_t*": ["int"],
+    "hb_face_t*": ["int"]
   }
+}

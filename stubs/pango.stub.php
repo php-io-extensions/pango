@@ -484,13 +484,7 @@ function pango_version_string(): string {}
 function pango_version_check(int $required_major, int $required_minor, int $required_micro): ?string {}
 
 /**
- * The Pango handles that are GObjects: font maps, contexts, layouts, fonts, fontsets, families and faces.
+ * Drops one reference to a Pango handle that is a GObject: a font map, context, layout, font, fontset, family or
+ * face. The handle holds NULL afterwards, whatever references Pango keeps.
  */
-interface GObject
-{
-}
-
-/**
- * Drops one reference to a Pango GObject. The handle holds NULL afterwards, whatever references Pango keeps.
- */
-function g_object_unref(GObject $object): void {}
+function g_object_unref(PangoFontMap|PangoContext|PangoLayout|PangoFont|PangoFontset|PangoFontFamily|PangoFontFace $object): void {}

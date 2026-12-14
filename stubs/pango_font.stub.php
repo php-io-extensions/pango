@@ -6,7 +6,7 @@
  * A PangoFont. One PHP object per native pointer; dropping it does not call g_object_unref().
  * fromPointer() trusts any address other than 0. A font that is a PangoFcFont is boxed as one.
  */
-class PangoFont implements GObject
+class PangoFont
 {
     private function __construct() {}
 
@@ -37,7 +37,7 @@ final class PangoFontMetrics
  * A PangoFontFamily. One PHP object per native pointer; dropping it does not call g_object_unref().
  * fromPointer() trusts any address other than 0.
  */
-final class PangoFontFamily implements GObject
+final class PangoFontFamily
 {
     private function __construct() {}
 
@@ -50,7 +50,7 @@ final class PangoFontFamily implements GObject
  * A PangoFontFace. One PHP object per native pointer; dropping it does not call g_object_unref().
  * fromPointer() trusts any address other than 0.
  */
-final class PangoFontFace implements GObject
+final class PangoFontFace
 {
     private function __construct() {}
 
@@ -112,8 +112,7 @@ function pango_font_family_is_monospace(PangoFontFamily $family): bool {}
 function pango_font_family_is_variable(PangoFontFamily $family): bool {}
 
 /**
- * Fills $faces with the family's faces, owned by the family, and $n_faces with their count.
- * @param list<PangoFontFace>|null $faces
+ * Fills $faces with a list of the family's PangoFontFace objects, owned by the family, and $n_faces with their count.
  */
 function pango_font_family_list_faces(PangoFontFamily $family, ?array &$faces, ?int &$n_faces): void {}
 
@@ -130,8 +129,19 @@ function pango_font_face_is_synthesized(PangoFontFace $face): bool {}
 function pango_font_face_get_family(PangoFontFace $face): PangoFontFamily {}
 
 /**
- * Fills $sizes with a bitmap face's sizes in Pango units, ascending, or null for a scalable face, and
+ * Fills $sizes with a list of a bitmap face's sizes in Pango units, ascending, or null for a scalable face, and
  * $n_sizes with their count.
- * @param list<int>|null $sizes
  */
 function pango_font_face_list_sizes(PangoFontFace $face, ?array &$sizes, ?int &$n_sizes): void {}
+
+/**
+ * The address of the font's FcPattern, owned by the font: FC_FILE and FC_INDEX in it name the font file and face.
+ * Read it with fontconfig's own bindings; this extension does not load or know them.
+ */
+function pango_fc_font_get_pattern(PangoFcFont $font): int {}
+
+/**
+ * The address of the font's hb_font_t, owned by the font and made immutable; 0 for a null font. Read it with
+ * HarfBuzz's own bindings; this extension does not load or know them.
+ */
+function pango_font_get_hb_font(PangoFont $font): int {}

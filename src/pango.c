@@ -11,7 +11,6 @@
 ZEND_DECLARE_MODULE_GLOBALS(pango)
 
 zend_class_entry *phpp_ce_PangoRectangle;
-zend_class_entry *phpp_ce_GObject;
 
 static PHP_GINIT_FUNCTION(pango)
 {
@@ -62,9 +61,16 @@ ZEND_FUNCTION(g_object_unref)
 {
 	zval *object;
 
-	ZEND_PARSE_PARAMETERS_START(1, 1)
-		Z_PARAM_OBJECT_OF_CLASS(object, phpp_ce_GObject)
-	ZEND_PARSE_PARAMETERS_END();
+	/* The seven Pango handle classes that are GObjects, each tried by the parameter parser; the last try reports. */
+	if (zend_parse_parameters_ex(ZEND_PARSE_PARAMS_QUIET, ZEND_NUM_ARGS(), "O", &object, phpp_ce_PangoFontMap) == FAILURE
+		&& zend_parse_parameters_ex(ZEND_PARSE_PARAMS_QUIET, ZEND_NUM_ARGS(), "O", &object, phpp_ce_PangoContext) == FAILURE
+		&& zend_parse_parameters_ex(ZEND_PARSE_PARAMS_QUIET, ZEND_NUM_ARGS(), "O", &object, phpp_ce_PangoLayout) == FAILURE
+		&& zend_parse_parameters_ex(ZEND_PARSE_PARAMS_QUIET, ZEND_NUM_ARGS(), "O", &object, phpp_ce_PangoFont) == FAILURE
+		&& zend_parse_parameters_ex(ZEND_PARSE_PARAMS_QUIET, ZEND_NUM_ARGS(), "O", &object, phpp_ce_PangoFontset) == FAILURE
+		&& zend_parse_parameters_ex(ZEND_PARSE_PARAMS_QUIET, ZEND_NUM_ARGS(), "O", &object, phpp_ce_PangoFontFamily) == FAILURE
+		&& zend_parse_parameters(ZEND_NUM_ARGS(), "O", &object, phpp_ce_PangoFontFace) == FAILURE) {
+		RETURN_THROWS();
+	}
 
 	/* GLib checks the instance: NULL passes through as a critical warning. */
 	g_object_unref(phpp_handle_ptr(object));
@@ -80,7 +86,6 @@ PHP_MINIT_FUNCTION(pango)
 #endif
 	phpp_ce_PangoRectangle = register_class_PangoRectangle();
 	phpp_struct_setup(phpp_ce_PangoRectangle);
-	phpp_ce_GObject = register_class_GObject();
 	phpp_register_pango_fontmap(module_number);
 	phpp_register_pango_context(module_number);
 	phpp_register_pango_font_description(module_number);
@@ -117,7 +122,7 @@ PHP_MINFO_FUNCTION(pango)
 zend_module_entry pango_module_entry = {
 	STANDARD_MODULE_HEADER,
 	"pango",
-	NULL,
+	ext_functions,
 	PHP_MINIT(pango),
 	NULL,
 	PHP_RINIT(pango),

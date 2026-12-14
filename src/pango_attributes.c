@@ -3,11 +3,13 @@
 
 zend_class_entry *phpp_ce_PangoAttrList;
 zend_class_entry *phpp_ce_PangoAttribute;
+zend_class_entry *phpp_ce_PangoAttrIterator;
 
 static zend_object_handlers phpp_attribute_handlers;
 
 PHPP_HANDLE_METHODS(PangoAttrList)
 PHPP_HANDLE_METHODS(PangoAttribute)
+PHPP_HANDLE_METHODS(PangoAttrIterator)
 
 /* The byte range of a PangoAttribute; a NULL attribute answers 0 for each. */
 static bool phpp_attribute_read(void *ptr, zend_string *name, zval *rv)
@@ -25,13 +27,17 @@ static bool phpp_attribute_read(void *ptr, zend_string *name, zval *rv)
 }
 
 /* A byte bound is a guint: the value is taken as C takes it. */
-static bool phpp_attribute_write(void *ptr, zend_string *name, zval *value)
+static bool phpp_attribute_write(zend_object *obj, zend_string *name, zval *value)
 {
-	PangoAttribute *a = ptr;
+	PangoAttribute *a;
+	zval handle;
 
-	if ((zend_string_equals_literal(name, "start_index") || zend_string_equals_literal(name, "end_index"))
-		&& !PHPP_PROBE_OFF("pango-null-handle") && a == NULL) {
-		zend_value_error("PangoAttribute holds NULL: it was given to a list, freed, or made from address 0"); /* binding:pango-null-handle */
+	if (!zend_string_equals_literal(name, "start_index") && !zend_string_equals_literal(name, "end_index")) {
+		return false;
+	}
+	ZVAL_OBJ(&handle, obj);
+	a = phpp_live_ptr(&handle, 0);
+	if (EG(exception)) {
 		return true;
 	}
 	if (zend_string_equals_literal(name, "start_index")) {
@@ -558,10 +564,130 @@ ZEND_FUNCTION(pango_attr_line_height_new_absolute)
 	phpp_box(return_value, pango_attr_line_height_new_absolute((int) height), phpp_ce_PangoAttribute);
 }
 
+/* A GSList of attributes the caller owns, boxed in order into a PHP list; the list cells are freed. */
+static void phpp_attribute_list_take(zval *rv, GSList *attrs)
+{
+	GSList *l;
+	zval attr;
+
+	array_init(rv);
+	for (l = attrs; l != NULL; l = l->next) {
+		phpp_box(&attr, l->data, phpp_ce_PangoAttribute);
+		add_next_index_zval(rv, &attr);
+	}
+	g_slist_free(attrs);
+}
+
+ZEND_FUNCTION(pango_attr_list_get_attributes)
+{
+	zval *list;
+
+	ZEND_PARSE_PARAMETERS_START(1, 1)
+		Z_PARAM_OBJECT_OF_CLASS(list, phpp_ce_PangoAttrList)
+	ZEND_PARSE_PARAMETERS_END();
+
+	/* Pango checks the list: NULL answers an empty list. */
+	phpp_attribute_list_take(return_value, pango_attr_list_get_attributes(phpp_handle_ptr(list)));
+}
+
+ZEND_FUNCTION(pango_attr_list_get_iterator)
+{
+	zval *list;
+
+	ZEND_PARSE_PARAMETERS_START(1, 1)
+		Z_PARAM_OBJECT_OF_CLASS(list, phpp_ce_PangoAttrList)
+	ZEND_PARSE_PARAMETERS_END();
+
+	phpp_box(return_value, pango_attr_list_get_iterator(phpp_handle_ptr(list)), phpp_ce_PangoAttrIterator);
+}
+
+ZEND_FUNCTION(pango_attr_iterator_copy)
+{
+	zval *iterator = NULL;
+
+	ZEND_PARSE_PARAMETERS_START(1, 1)
+		Z_PARAM_OBJECT_OF_CLASS_OR_NULL(iterator, phpp_ce_PangoAttrIterator)
+	ZEND_PARSE_PARAMETERS_END();
+
+	/* Pango answers NULL for NULL. */
+	phpp_box(return_value, pango_attr_iterator_copy(phpp_handle_ptr(iterator)), phpp_ce_PangoAttrIterator);
+}
+
+ZEND_FUNCTION(pango_attr_iterator_destroy)
+{
+	zval *iterator;
+
+	ZEND_PARSE_PARAMETERS_START(1, 1)
+		Z_PARAM_OBJECT_OF_CLASS(iterator, phpp_ce_PangoAttrIterator)
+	ZEND_PARSE_PARAMETERS_END();
+
+	/* Pango checks NULL: a second destroy passes through as a critical warning. */
+	pango_attr_iterator_destroy(phpp_handle_ptr(iterator));
+	phpp_release(Z_OBJ_P(iterator));
+}
+
+ZEND_FUNCTION(pango_attr_iterator_next)
+{
+	zval *iterator;
+
+	ZEND_PARSE_PARAMETERS_START(1, 1)
+		Z_PARAM_OBJECT_OF_CLASS(iterator, phpp_ce_PangoAttrIterator)
+	ZEND_PARSE_PARAMETERS_END();
+
+	RETURN_BOOL(pango_attr_iterator_next(phpp_handle_ptr(iterator)));
+}
+
+ZEND_FUNCTION(pango_attr_iterator_range)
+{
+	zval *iterator, *start, *end;
+	gint s = 0, e = 0;
+
+	ZEND_PARSE_PARAMETERS_START(3, 3)
+		Z_PARAM_OBJECT_OF_CLASS(iterator, phpp_ce_PangoAttrIterator)
+		Z_PARAM_ZVAL(start)
+		Z_PARAM_ZVAL(end)
+	ZEND_PARSE_PARAMETERS_END();
+
+	pango_attr_iterator_range(phpp_handle_ptr(iterator), &s, &e);
+	ZEND_TRY_ASSIGN_REF_LONG(start, s);
+	ZEND_TRY_ASSIGN_REF_LONG(end, e);
+}
+
+ZEND_FUNCTION(pango_attr_iterator_get)
+{
+	zval *iterator;
+	zend_long type;
+
+	ZEND_PARSE_PARAMETERS_START(2, 2)
+		Z_PARAM_OBJECT_OF_CLASS(iterator, phpp_ce_PangoAttrIterator)
+		Z_PARAM_LONG(type)
+	ZEND_PARSE_PARAMETERS_END();
+
+	phpp_box(return_value, pango_attr_iterator_get(phpp_handle_ptr(iterator), (PangoAttrType) type), phpp_ce_PangoAttribute);
+}
+
+ZEND_FUNCTION(pango_attr_iterator_get_attrs)
+{
+	zval *iterator;
+	PangoAttrIterator *i;
+
+	ZEND_PARSE_PARAMETERS_START(1, 1)
+		Z_PARAM_OBJECT_OF_CLASS(iterator, phpp_ce_PangoAttrIterator)
+	ZEND_PARSE_PARAMETERS_END();
+
+	i = phpp_live_ptr(iterator, 1);
+	if (EG(exception)) {
+		RETURN_THROWS();
+	}
+	phpp_attribute_list_take(return_value, pango_attr_iterator_get_attrs(i));
+}
+
 void phpp_register_pango_attributes(int module_number)
 {
 	(void) module_number;
 	zend_register_functions(NULL, ext_functions, NULL, MODULE_PERSISTENT);
+	phpp_ce_PangoAttrIterator = register_class_PangoAttrIterator();
+	phpp_handle_setup(phpp_ce_PangoAttrIterator);
 	phpp_ce_PangoAttrList = register_class_PangoAttrList();
 	phpp_handle_setup(phpp_ce_PangoAttrList);
 	phpp_ce_PangoAttribute = register_class_PangoAttribute();

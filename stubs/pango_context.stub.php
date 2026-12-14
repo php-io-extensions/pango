@@ -6,7 +6,7 @@
  * A PangoContext. One PHP object per native pointer; dropping it does not call g_object_unref().
  * fromPointer() trusts any address other than 0.
  */
-final class PangoContext implements GObject
+final class PangoContext
 {
     private function __construct() {}
 
@@ -65,8 +65,8 @@ function pango_context_load_font(PangoContext $context, PangoFontDescription $de
 function pango_context_load_fontset(PangoContext $context, PangoFontDescription $desc, PangoLanguage $language): ?PangoFontset {}
 
 /**
- * Fills $families with the families of the context's font map and $n_families with their count.
- * @param list<PangoFontFamily>|null $families
+ * Fills $families with a list of the PangoFontFamily objects of the context's font map and $n_families with
+ * their count.
  */
 function pango_context_list_families(PangoContext $context, ?array &$families, ?int &$n_families): void {}
 

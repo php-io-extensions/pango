@@ -308,6 +308,12 @@ ZEND_FUNCTION(pango_font_family_list_faces)
 	ZEND_PARSE_PARAMETERS_END();
 
 	pango_font_family_list_faces(phpp_handle_ptr(family), &list, &count);
+	/* Pango answers NULL for a family with no faces. */
+	if (list == NULL) {
+		ZEND_TRY_ASSIGN_REF_NULL(faces);
+		ZEND_TRY_ASSIGN_REF_LONG(n_faces, count);
+		return;
+	}
 	faces = zend_try_array_init_size(faces, (uint32_t) count);
 	if (faces == NULL) {
 		g_free(list);
@@ -411,18 +417,46 @@ ZEND_FUNCTION(pango_font_face_list_sizes)
 	ZEND_TRY_ASSIGN_REF_LONG(n_sizes, count);
 }
 
+ZEND_FUNCTION(pango_fc_font_get_pattern)
+{
+	zval *font;
+	PangoFcFont *f;
+
+	ZEND_PARSE_PARAMETERS_START(1, 1)
+		Z_PARAM_OBJECT_OF_CLASS(font, phpp_ce_PangoFcFont)
+	ZEND_PARSE_PARAMETERS_END();
+
+	f = phpp_live_ptr(font, 1);
+	if (EG(exception)) {
+		RETURN_THROWS();
+	}
+	RETURN_LONG((zend_long) (uintptr_t) pango_fc_font_get_pattern(f));
+}
+
+ZEND_FUNCTION(pango_font_get_hb_font)
+{
+	zval *font;
+
+	ZEND_PARSE_PARAMETERS_START(1, 1)
+		Z_PARAM_OBJECT_OF_CLASS(font, phpp_ce_PangoFont)
+	ZEND_PARSE_PARAMETERS_END();
+
+	/* Pango checks the font: NULL answers 0. */
+	RETURN_LONG((zend_long) (uintptr_t) pango_font_get_hb_font(phpp_handle_ptr(font)));
+}
+
 void phpp_register_pango_font(int module_number)
 {
 	(void) module_number;
 	zend_register_functions(NULL, ext_functions, NULL, MODULE_PERSISTENT);
-	phpp_ce_PangoFont = register_class_PangoFont(phpp_ce_GObject);
+	phpp_ce_PangoFont = register_class_PangoFont();
 	phpp_base_setup(phpp_ce_PangoFont);
 	phpp_ce_PangoFcFont = register_class_PangoFcFont(phpp_ce_PangoFont);
 	phpp_handle_setup(phpp_ce_PangoFcFont);
 	phpp_ce_PangoFontMetrics = register_class_PangoFontMetrics();
 	phpp_handle_setup(phpp_ce_PangoFontMetrics);
-	phpp_ce_PangoFontFamily = register_class_PangoFontFamily(phpp_ce_GObject);
+	phpp_ce_PangoFontFamily = register_class_PangoFontFamily();
 	phpp_handle_setup(phpp_ce_PangoFontFamily);
-	phpp_ce_PangoFontFace = register_class_PangoFontFace(phpp_ce_GObject);
+	phpp_ce_PangoFontFace = register_class_PangoFontFace();
 	phpp_handle_setup(phpp_ce_PangoFontFace);
 }

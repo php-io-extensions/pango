@@ -6,7 +6,7 @@
  * A PangoLayout. One PHP object per native pointer; dropping it does not call g_object_unref().
  * fromPointer() trusts any address other than 0.
  */
-final class PangoLayout implements GObject
+final class PangoLayout
 {
     private function __construct() {}
 

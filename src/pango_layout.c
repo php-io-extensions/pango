@@ -77,9 +77,7 @@ ZEND_FUNCTION(pango_layout_set_text)
 		Z_PARAM_LONG(length)
 	ZEND_PARSE_PARAMETERS_END();
 
-	if (!phpp_text_length(text, length, 3)) {
-		RETURN_THROWS();
-	}
+	/* Pango copies with g_strndup, which stops at the NUL every PHP string ends with: any length passes. */
 	pango_layout_set_text(phpp_handle_ptr(layout), ZSTR_VAL(text), (int) length);
 }
 
@@ -124,7 +122,7 @@ ZEND_FUNCTION(pango_layout_set_markup)
 	if (EG(exception)) {
 		RETURN_THROWS();
 	}
-	if (!phpp_text_length(markup, length, 3)) {
+	if (!phpp_text_length(markup, length, 3, "must not be larger than the length of argument #2")) {
 		RETURN_THROWS();
 	}
 	pango_layout_set_markup(l, ZSTR_VAL(markup), (int) length);
@@ -819,6 +817,6 @@ void phpp_register_pango_layout(int module_number)
 {
 	(void) module_number;
 	zend_register_functions(NULL, ext_functions, NULL, MODULE_PERSISTENT);
-	phpp_ce_PangoLayout = register_class_PangoLayout(phpp_ce_GObject);
+	phpp_ce_PangoLayout = register_class_PangoLayout();
 	phpp_handle_setup(phpp_ce_PangoLayout);
 }

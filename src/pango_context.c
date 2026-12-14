@@ -285,6 +285,12 @@ ZEND_FUNCTION(pango_context_list_families)
 	ZEND_PARSE_PARAMETERS_END();
 
 	pango_context_list_families(phpp_handle_ptr(context), &list, &count);
+	/* Pango answers NULL for a context with no font map. */
+	if (list == NULL) {
+		ZEND_TRY_ASSIGN_REF_NULL(families);
+		ZEND_TRY_ASSIGN_REF_LONG(n_families, count);
+		return;
+	}
 	families = zend_try_array_init_size(families, (uint32_t) count);
 	if (families == NULL) {
 		g_free(list);
@@ -333,6 +339,6 @@ void phpp_register_pango_context(int module_number)
 {
 	(void) module_number;
 	zend_register_functions(NULL, ext_functions, NULL, MODULE_PERSISTENT);
-	phpp_ce_PangoContext = register_class_PangoContext(phpp_ce_GObject);
+	phpp_ce_PangoContext = register_class_PangoContext();
 	phpp_handle_setup(phpp_ce_PangoContext);
 }

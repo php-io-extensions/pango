@@ -37,6 +37,18 @@ ZEND_FUNCTION(pango_cairo_font_map_new)
 	phpp_box_font_map(return_value, pango_cairo_font_map_new());
 }
 
+ZEND_FUNCTION(pango_cairo_font_map_new_for_font_type)
+{
+	zend_long fonttype;
+
+	ZEND_PARSE_PARAMETERS_START(1, 1)
+		Z_PARAM_LONG(fonttype)
+	ZEND_PARSE_PARAMETERS_END();
+
+	/* Pango answers NULL for a font type it has no cairo font map for. */
+	phpp_box_font_map(return_value, pango_cairo_font_map_new_for_font_type((cairo_font_type_t) fonttype));
+}
+
 ZEND_FUNCTION(pango_cairo_font_map_get_default)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
@@ -97,6 +109,12 @@ ZEND_FUNCTION(pango_font_map_list_families)
 	ZEND_PARSE_PARAMETERS_END();
 
 	pango_font_map_list_families(phpp_handle_ptr(fontmap), &list, &count);
+	/* Pango answers NULL for a map with no families. */
+	if (list == NULL) {
+		ZEND_TRY_ASSIGN_REF_NULL(families);
+		ZEND_TRY_ASSIGN_REF_LONG(n_families, count);
+		return;
+	}
 	families = zend_try_array_init_size(families, (uint32_t) count);
 	if (families == NULL) {
 		g_free(list);
@@ -241,16 +259,64 @@ ZEND_FUNCTION(pango_fc_font_map_substitute_changed)
 	pango_fc_font_map_substitute_changed(phpp_handle_ptr(fontmap));
 }
 
+ZEND_FUNCTION(pango_fc_font_map_set_config)
+{
+	zval *fcfontmap;
+	zend_long fcconfig;
+
+	ZEND_PARSE_PARAMETERS_START(2, 2)
+		Z_PARAM_OBJECT_OF_CLASS(fcfontmap, phpp_ce_PangoFcFontMap)
+		Z_PARAM_LONG(fcconfig)
+	ZEND_PARSE_PARAMETERS_END();
+
+	/* Pango checks the map. A config address of 0 is fontconfig's current config; any other is trusted. */
+	pango_fc_font_map_set_config(phpp_handle_ptr(fcfontmap), (FcConfig *) (uintptr_t) fcconfig);
+}
+
+ZEND_FUNCTION(pango_fc_font_map_get_config)
+{
+	zval *fcfontmap;
+
+	ZEND_PARSE_PARAMETERS_START(1, 1)
+		Z_PARAM_OBJECT_OF_CLASS(fcfontmap, phpp_ce_PangoFcFontMap)
+	ZEND_PARSE_PARAMETERS_END();
+
+	/* Pango checks the map: NULL answers 0. */
+	RETURN_LONG((zend_long) (uintptr_t) pango_fc_font_map_get_config(phpp_handle_ptr(fcfontmap)));
+}
+
+ZEND_FUNCTION(pango_fc_font_map_get_hb_face)
+{
+	zval *fcfontmap, *fcfont;
+	PangoFcFontMap *map;
+	PangoFcFont *font;
+
+	ZEND_PARSE_PARAMETERS_START(2, 2)
+		Z_PARAM_OBJECT_OF_CLASS(fcfontmap, phpp_ce_PangoFcFontMap)
+		Z_PARAM_OBJECT_OF_CLASS(fcfont, phpp_ce_PangoFcFont)
+	ZEND_PARSE_PARAMETERS_END();
+
+	map = phpp_live_ptr(fcfontmap, 1);
+	if (EG(exception)) {
+		RETURN_THROWS();
+	}
+	font = phpp_live_ptr(fcfont, 2);
+	if (EG(exception)) {
+		RETURN_THROWS();
+	}
+	RETURN_LONG((zend_long) (uintptr_t) pango_fc_font_map_get_hb_face(map, font));
+}
+
 void phpp_register_pango_fontmap(int module_number)
 {
 	(void) module_number;
 	zend_register_functions(NULL, ext_functions, NULL, MODULE_PERSISTENT);
-	phpp_ce_PangoFontMap = register_class_PangoFontMap(phpp_ce_GObject);
+	phpp_ce_PangoFontMap = register_class_PangoFontMap();
 	phpp_base_setup(phpp_ce_PangoFontMap);
 	phpp_ce_PangoFcFontMap = register_class_PangoFcFontMap(phpp_ce_PangoFontMap);
 	phpp_base_setup(phpp_ce_PangoFcFontMap);
 	phpp_ce_PangoFT2FontMap = register_class_PangoFT2FontMap(phpp_ce_PangoFcFontMap);
 	phpp_handle_setup(phpp_ce_PangoFT2FontMap);
-	phpp_ce_PangoFontset = register_class_PangoFontset(phpp_ce_GObject);
+	phpp_ce_PangoFontset = register_class_PangoFontset();
 	phpp_handle_setup(phpp_ce_PangoFontset);
 }

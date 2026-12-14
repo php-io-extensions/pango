@@ -24,6 +24,6 @@ if test "$PHP_PANGO" != "no"; then
 
   PHP_NEW_EXTENSION([pango],
     [src/pango.c src/runtime.c src/pango_fontmap.c src/pango_context.c src/pango_font_description.c src/pango_font.c src/pango_layout.c src/pango_layout_iter.c src/pango_glyph.c src/pango_attributes.c src/pango_language.c src/pango_tabs.c src/pango_cairo.c],
-    [$ext_shared],, [-DZEND_ENABLE_STATIC_TSRMLS_CACHE=1 -DPANGO_DISABLE_DEPRECATED -DPANGO_VERSION_MIN_REQUIRED=PANGO_VERSION_1_52 -DPANGO_VERSION_MAX_ALLOWED=PANGO_VERSION_1_52 -Wall -Wextra])
+    [$ext_shared],, [-DZEND_ENABLE_STATIC_TSRMLS_CACHE=1 -DPANGO_DISABLE_DEPRECATED -DPANGO_VERSION_MIN_REQUIRED=PANGO_VERSION_1_52 -Wall -Wextra -Wno-unused-parameter])
   PHP_ADD_BUILD_DIR([$ext_builddir/src])
 fi

@@ -118,3 +118,11 @@ function pango_item_split(PangoItem $orig, int $split_index, int $split_offset):
 
 /** Shapes $text, all of one item, into $glyphs; $length is in bytes, -1 for the whole text. */
 function pango_shape(string $text, int $length, PangoAnalysis $analysis, PangoGlyphString $glyphs): void {}
+
+/**
+ * The items of $length bytes of $text from byte $start_index, each of one font, script, direction and set of
+ * attributes; each is the caller's, freed with pango_item_free(). Pango warns and answers an empty list for a
+ * negative index or length.
+ * @return list<PangoItem>
+ */
+function pango_itemize(PangoContext $context, string $text, int $start_index, int $length, PangoAttrList $attrs, ?PangoAttrIterator $cached_iter): array {}

@@ -32,8 +32,8 @@ static zend_always_inline phpp_handle *phpp_handle_from(zend_object *obj)
 
 /* A struct field of a handle class, read into rv; false for a name the struct does not have. */
 typedef bool (*phpp_read_field)(void *ptr, zend_string *name, zval *rv);
-/* A struct field of a handle class, written from value; false for a name the struct does not let PHP write. */
-typedef bool (*phpp_write_field)(void *ptr, zend_string *name, zval *value);
+/* A struct field of the handle obj, written from value; false for a name the struct does not let PHP write. */
+typedef bool (*phpp_write_field)(zend_object *obj, zend_string *name, zval *value);
 
 /* Handle class setup: object layout, no clone, not serializable, final. */
 void phpp_handle_setup(zend_class_entry *ce);
@@ -53,11 +53,12 @@ void phpp_box_font_map(zval *rv, PangoFontMap *map);
 /* The native pointer a handle holds (NULL once released, or from fromPointer(0)); null zv → NULL. */
 void *phpp_handle_ptr(zval *zv);
 /* The native pointer of handle parameter arg_num for a Pango call that dereferences it without a check: NULL,
- * with a ValueError, when the handle holds NULL. */
+ * with a ValueError, when the handle holds NULL. arg_num 0 is a handle written through as a property. */
 void *phpp_live_ptr(zval *zv, uint32_t arg_num);
-/* Whether length (bytes, or -1 for the whole NUL-terminated text) stays inside text; a ValueError when it
- * does not, since Pango would read past the string. */
-bool phpp_text_length(zend_string *text, zend_long length, uint32_t arg_num);
+/* Whether a byte length stays inside text, for a Pango call that reads that many bytes; a ValueError on
+ * parameter arg_num with message when it does not. A negative length passes: Pango reads -1 up to the NUL and
+ * reads nothing for the others. */
+bool phpp_text_length(zend_string *text, zend_long length, uint32_t arg_num, const char *message);
 /* The native object is gone: pointer cleared, identity entry dropped. */
 void phpp_release(zend_object *obj);
 
@@ -84,7 +85,6 @@ bool phpp_probe_off(const char *id);
 		phpp_box(return_value, (void *) (uintptr_t) p, scope); }
 
 extern zend_class_entry *phpp_ce_PangoRectangle;
-extern zend_class_entry *phpp_ce_GObject;
 extern zend_class_entry *phpp_ce_PangoFontMap;
 extern zend_class_entry *phpp_ce_PangoFcFontMap;
 extern zend_class_entry *phpp_ce_PangoFT2FontMap;
@@ -105,6 +105,9 @@ extern zend_class_entry *phpp_ce_PangoGlyphItem;
 extern zend_class_entry *phpp_ce_PangoItem;
 extern zend_class_entry *phpp_ce_PangoAttrList;
 extern zend_class_entry *phpp_ce_PangoAttribute;
+extern zend_class_entry *phpp_ce_PangoAttrIterator;
+extern zend_class_entry *phpp_ce_PangoLayoutRun;
+extern zend_class_entry *phpp_ce_PangoAnalysis;
 extern zend_class_entry *phpp_ce_PangoTabArray;
 
 void phpp_register_pango_fontmap(int module_number);

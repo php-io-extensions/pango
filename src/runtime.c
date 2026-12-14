@@ -106,7 +106,7 @@ static zval *phpp_fields_write_property(zend_object *obj, zend_string *name, zva
 {
 	const phpp_fields_entry *entry = phpp_fields_of(obj);
 
-	if (entry != NULL && entry->write != NULL && entry->write(phpp_handle_from(obj)->ptr, name, value)) {
+	if (entry != NULL && entry->write != NULL && entry->write(obj, name, value)) {
 		return value;
 	}
 	return zend_std_write_property(obj, name, value, cache_slot);
@@ -231,15 +231,15 @@ void *phpp_live_ptr(zval *zv, uint32_t arg_num)
 	void *ptr = phpp_handle_ptr(zv);
 
 	if (!PHPP_PROBE_OFF("pango-null-handle") && ptr == NULL) {
-		zend_argument_value_error(arg_num, "holds NULL: it was freed, or made from address 0"); /* binding:pango-null-handle */
+		arg_num ? zend_argument_value_error(arg_num, "holds NULL: it was freed, or made from address 0") : zend_value_error("%s holds NULL: it was given to a list, freed, or made from address 0", ZSTR_VAL(Z_OBJCE_P(zv)->name)); /* binding:pango-null-handle */
 	}
 	return ptr;
 }
 
-bool phpp_text_length(zend_string *text, zend_long length, uint32_t arg_num)
+bool phpp_text_length(zend_string *text, zend_long length, uint32_t arg_num, const char *message)
 {
-	if (!PHPP_PROBE_OFF("pango-text-length") && length != -1 && (length < 0 || length > (zend_long) ZSTR_LEN(text))) {
-		zend_argument_value_error(arg_num, "must be -1 or not larger than the length of argument #%u", arg_num - 1); /* binding:pango-text-length */
+	if (!PHPP_PROBE_OFF("pango-text-length") && length > (zend_long) ZSTR_LEN(text)) {
+		zend_argument_value_error(arg_num, "%s", message); /* binding:pango-text-length */
 		return false;
 	}
 	return true;

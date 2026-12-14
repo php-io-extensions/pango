@@ -132,3 +132,46 @@ function pango_attr_line_height_new(float $factor): PangoAttribute {}
 
 /** Pango units. */
 function pango_attr_line_height_new_absolute(int $height): PangoAttribute {}
+
+/**
+ * A PangoAttrIterator. One PHP object per native pointer; dropping it does not call pango_attr_iterator_destroy().
+ * fromPointer() trusts any address other than 0. It reads the list it came from, which must outlive it.
+ */
+final class PangoAttrIterator
+{
+    private function __construct() {}
+
+    public function pointer(): int {}
+
+    public static function fromPointer(int $pointer): static {}
+}
+
+/**
+ * Copies of the attributes in the list, in order; each is the caller's, freed with pango_attribute_destroy().
+ * @return list<PangoAttribute>
+ */
+function pango_attr_list_get_attributes(PangoAttrList $list): array {}
+
+/** A new iterator at the start of the list. */
+function pango_attr_list_get_iterator(PangoAttrList $list): PangoAttrIterator {}
+
+/** Pango answers null for null. */
+function pango_attr_iterator_copy(?PangoAttrIterator $iterator): ?PangoAttrIterator {}
+
+/** The handle holds NULL afterwards. */
+function pango_attr_iterator_destroy(PangoAttrIterator $iterator): void {}
+
+/** Moves to the next range; false at the end of the list. */
+function pango_attr_iterator_next(PangoAttrIterator $iterator): bool {}
+
+/** Fills $start and $end with the byte range of the current segment. */
+function pango_attr_iterator_range(PangoAttrIterator $iterator, ?int &$start, ?int &$end): void {}
+
+/** The attribute of that PangoAttrType in force at the current range, owned by the list; null when there is none. */
+function pango_attr_iterator_get(PangoAttrIterator $iterator, int $type): ?PangoAttribute {}
+
+/**
+ * Copies of the attributes in force at the current range; each is the caller's, freed with pango_attribute_destroy().
+ * @return list<PangoAttribute>
+ */
+function pango_attr_iterator_get_attrs(PangoAttrIterator $iterator): array {}

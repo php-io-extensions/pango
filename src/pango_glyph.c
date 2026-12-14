@@ -264,7 +264,7 @@ ZEND_FUNCTION(pango_glyph_string_index_to_x)
 	if (EG(exception)) {
 		RETURN_THROWS();
 	}
-	if (!phpp_text_length(text, length, 3)) {
+	if (!phpp_text_length(text, length, 3, "must not be larger than the length of argument #2")) {
 		RETURN_THROWS();
 	}
 	phpp_analysis_in(analysis, &a);
@@ -295,7 +295,7 @@ ZEND_FUNCTION(pango_glyph_string_x_to_index)
 	if (EG(exception)) {
 		RETURN_THROWS();
 	}
-	if (!phpp_text_length(text, length, 3)) {
+	if (!phpp_text_length(text, length, 3, "must not be larger than the length of argument #2")) {
 		RETURN_THROWS();
 	}
 	phpp_analysis_in(analysis, &a);
@@ -346,9 +346,8 @@ ZEND_FUNCTION(pango_glyph_item_split)
 
 	g = phpp_handle_ptr(orig);
 	/* Pango reads the item's bytes at its offset in the text: the text must hold them. */
-	if (!PHPP_PROBE_OFF("pango-text-length") && g != NULL && g->item != NULL
-		&& (zend_long) g->item->offset + g->item->length > (zend_long) ZSTR_LEN(text)) {
-		zend_argument_value_error(2, "must hold the glyph item's bytes at its offset"); /* binding:pango-text-length */
+	if (g != NULL && g->item != NULL
+		&& !phpp_text_length(text, (zend_long) g->item->offset + g->item->length, 2, "must hold the glyph item's bytes at its offset")) {
 		RETURN_THROWS();
 	}
 	phpp_box(return_value, pango_glyph_item_split(g, ZSTR_VAL(text), (int) split_index), phpp_ce_PangoGlyphItem);
@@ -410,12 +409,44 @@ ZEND_FUNCTION(pango_shape)
 		Z_PARAM_OBJECT_OF_CLASS(glyphs, phpp_ce_PangoGlyphString)
 	ZEND_PARSE_PARAMETERS_END();
 
-	if (!phpp_text_length(text, length, 2)) {
+	if (!phpp_text_length(text, length, 2, "must not be larger than the length of argument #1")) {
 		RETURN_THROWS();
 	}
 	phpp_analysis_in(analysis, &a);
 	/* Pango shapes with the unknown-glyph path when the analysis has no font. */
 	pango_shape(ZSTR_VAL(text), (int) length, &a, phpp_handle_ptr(glyphs));
+}
+
+ZEND_FUNCTION(pango_itemize)
+{
+	zval *context, *attrs, *cached_iter = NULL, item;
+	zend_string *text;
+	zend_long start_index, length;
+	GList *items, *l;
+
+	ZEND_PARSE_PARAMETERS_START(6, 6)
+		Z_PARAM_OBJECT_OF_CLASS(context, phpp_ce_PangoContext)
+		Z_PARAM_STR(text)
+		Z_PARAM_LONG(start_index)
+		Z_PARAM_LONG(length)
+		Z_PARAM_OBJECT_OF_CLASS(attrs, phpp_ce_PangoAttrList)
+		Z_PARAM_OBJECT_OF_CLASS_OR_NULL(cached_iter, phpp_ce_PangoAttrIterator)
+	ZEND_PARSE_PARAMETERS_END();
+
+	/* Pango checks the context and that the index and length are not negative, then reads the bytes from
+	 * start_index for length: the text must hold them. */
+	if (start_index >= 0 && length >= 0
+		&& !phpp_text_length(text, start_index + length, 4, "and argument #3 ($start_index) must lie inside argument #2 ($text)")) {
+		RETURN_THROWS();
+	}
+	items = pango_itemize(phpp_handle_ptr(context), ZSTR_VAL(text), (int) start_index, (int) length,
+		phpp_handle_ptr(attrs), phpp_handle_ptr(cached_iter));
+	array_init(return_value);
+	for (l = items; l != NULL; l = l->next) {
+		phpp_box(&item, l->data, phpp_ce_PangoItem);
+		add_next_index_zval(return_value, &item);
+	}
+	g_list_free(items);
 }
 
 void phpp_register_pango_glyph(int module_number)
